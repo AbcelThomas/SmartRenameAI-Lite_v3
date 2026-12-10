@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+*.zip
+
+# Local data and caches
+*.db
+*.sqlite
+data/
+.smartrenameai/

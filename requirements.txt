@@ -1,0 +1,6 @@
+pypdf
+python-docx
+python-pptx
+Pillow
+pytesseract
+PyQt6

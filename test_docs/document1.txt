@@ -1,0 +1,5 @@
+This document explains the K-Means clustering algorithm.
+K-Means is an unsupervised machine learning algorithm.
+It groups data points into K clusters based on similarity.
+The algorithm uses centroids and minimizes within-cluster variance.
+Applications include customer segmentation and image compression.
