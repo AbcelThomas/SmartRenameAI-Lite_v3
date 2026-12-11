@@ -20,14 +20,15 @@ from . import theme
 _SETTINGS_FILE = Path.home() / ".smartrenameai" / "settings_v3.json"
 
 _DEFAULTS: dict = {
-    "ollama_host":     "http://127.0.0.1:11434",
-    "model":           "qwen3-vl:8b-instruct",
-    "timeout":         120,
-    "recursive":       False,
-    "ocr":             False,
-    "filename_style":  "balanced",
-    "animations":      True,
-    "move_duplicates": False,
+    "ollama_host":        "http://127.0.0.1:11434",
+    "ollama_models_path": "",           # empty = use OLLAMA_MODELS env var
+    "model":              "qwen3-vl:8b-instruct",
+    "timeout":            120,
+    "recursive":          False,
+    "ocr":                False,
+    "filename_style":     "balanced",
+    "animations":         True,
+    "move_duplicates":    False,
 }
 
 
@@ -79,6 +80,23 @@ class SettingsDialog(QDialog):
         # Ollama host
         self._host_edit = QLineEdit(self._settings.get("ollama_host", ""))
         form.addRow("Ollama Host:", self._host_edit)
+
+        # Ollama models path
+        models_row = QHBoxLayout()
+        self._models_path_edit = QLineEdit(self._settings.get("ollama_models_path", ""))
+        self._models_path_edit.setPlaceholderText(
+            "Leave blank to use OLLAMA_MODELS env var  (e.g. E:\\OllamaModels)"
+        )
+        models_row.addWidget(self._models_path_edit)
+        form.addRow("Models Path:", models_row)
+
+        models_note = QLabel(
+            "Set this if OLLAMA_MODELS points to a missing drive (e.g. F:\\).\n"
+            "Example: E:\\OllamaModels"
+        )
+        models_note.setStyleSheet(f"color: {theme.WARNING}; font-size: 10px;")
+        models_note.setWordWrap(True)
+        form.addRow("", models_note)
 
         # Model dropdown — populated with installed + custom entry
         model_row = QHBoxLayout()
@@ -193,14 +211,15 @@ class SettingsDialog(QDialog):
         model_text = self._model_combo.currentData() or self._model_combo.currentText()
         self._settings.update(
             {
-                "ollama_host":    self._host_edit.text().strip(),
-                "model":          str(model_text).strip(),
-                "timeout":        self._timeout_spin.value(),
-                "recursive":      self._recursive_chk.isChecked(),
-                "ocr":            self._ocr_chk.isChecked(),
-                "move_duplicates":self._move_dups_chk.isChecked(),
-                "animations":     self._animations_chk.isChecked(),
-                "filename_style": self._style_combo.currentData() or "balanced",
+                "ollama_host":        self._host_edit.text().strip(),
+                "ollama_models_path": self._models_path_edit.text().strip(),
+                "model":              str(model_text).strip(),
+                "timeout":            self._timeout_spin.value(),
+                "recursive":          self._recursive_chk.isChecked(),
+                "ocr":                self._ocr_chk.isChecked(),
+                "move_duplicates":    self._move_dups_chk.isChecked(),
+                "animations":         self._animations_chk.isChecked(),
+                "filename_style":     self._style_combo.currentData() or "balanced",
             }
         )
         save_settings(self._settings)

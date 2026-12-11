@@ -177,9 +177,11 @@ class OllamaServeThread(QThread):
     # How often to poll the endpoint during startup
     _POLL_INTERVAL_S   = 0.5
 
-    def __init__(self, host: str = "http://127.0.0.1:11434") -> None:
+    def __init__(self, host: str = "http://127.0.0.1:11434",
+                 models_path: str = "") -> None:
         super().__init__()
-        self._host   = host
+        self._host        = host
+        self._models_path = models_path  # override OLLAMA_MODELS if set
         self._proc: subprocess.Popen | None = None
 
     # ── start the subprocess ──────────────────────────────────────────────────
@@ -208,6 +210,12 @@ class OllamaServeThread(QThread):
             return
 
         try:
+            # Build a clean environment, overriding OLLAMA_MODELS if needed
+            import os
+            env = os.environ.copy()
+            if self._models_path:
+                env["OLLAMA_MODELS"] = self._models_path
+
             self._proc = subprocess.Popen(
                 ["ollama", "serve"],
                 stdout=subprocess.PIPE,
@@ -215,6 +223,7 @@ class OllamaServeThread(QThread):
                 text=True,
                 bufsize=1,                      # line-buffered
                 creationflags=_CREATION_FLAGS,  # Windows: no console window
+                env=env,
             )
         except FileNotFoundError:
             self.startup_failed.emit(

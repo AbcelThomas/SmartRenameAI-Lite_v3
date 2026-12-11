@@ -54,6 +54,7 @@ class CommandCentreWindow(QMainWindow):
         self._proposals: list[Proposal] = []
         self._folder: Optional[Path] = None
         self._ollama_online = False
+        self._installed_models: list[str] = []
         self._start_time    = time.monotonic()
 
         # Worker references (kept alive to prevent GC)
@@ -388,8 +389,29 @@ class CommandCentreWindow(QMainWindow):
             self._log("WARNING", "OLLAMA", "ollama serve is already running")
             return
 
-        host = self._settings.get("ollama_host", "http://127.0.0.1:11434")
-        self._serve_thread = OllamaServeThread(host)
+        host        = self._settings.get("ollama_host", "http://127.0.0.1:11434")
+        models_path = self._settings.get("ollama_models_path", "")
+
+        # Auto-detect the models path: prefer E:\OllamaModels if it exists
+        # and OLLAMA_MODELS env var points to a non-existent drive
+        if not models_path:
+            import os
+            current = os.environ.get("OLLAMA_MODELS", "")
+            if current:
+                from pathlib import Path as _P
+                drive = _P(current).drive  # e.g. 'F:'
+                if drive and not _P(drive + "\\").exists():
+                    # Stale env var pointing to a missing drive — fix it
+                    for candidate in ("E:\\OllamaModels", "D:\\OllamaModels",
+                                      str(_P.home() / ".ollama" / "models")):
+                        if _P(candidate).exists() or _P(_P(candidate).parent).exists():
+                            models_path = candidate
+                            self._log("WARNING", "OLLAMA",
+                                      f"OLLAMA_MODELS={current!r} drive not found — "
+                                      f"using {candidate!r} instead")
+                            break
+
+        self._serve_thread = OllamaServeThread(host, models_path)
         self._serve_thread.started_ok.connect(self._on_ollama_serve_ready)
         self._serve_thread.stopped.connect(self._on_ollama_serve_stopped)
         self._serve_thread.log_line.connect(self._on_ollama_serve_log)
@@ -418,7 +440,7 @@ class CommandCentreWindow(QMainWindow):
         self._panel_b.update_state("MODEL READY")
         self._log("SUCCESS", "OLLAMA", "ollama serve is running and reachable")
         self._status("Ollama server started.")
-        # Probe to pick up installed models list
+        # Probe to pick up installed models list (updates _installed_models)
         self._probe_ollama()
 
     def _on_ollama_serve_stopped(self, exit_code: int) -> None:
@@ -466,16 +488,21 @@ class CommandCentreWindow(QMainWindow):
 
     def _on_ollama_probe(self, online: bool, models: list[str]) -> None:
         self._ollama_online = online
+        self._installed_models = models  # cache for use in _start_analyze
         self._panel_a.update_ollama(online, self._settings.get("model", "—"))
         self._panel_b.update_ollama(online)
         self._panel_b.update_model(self._settings.get("model", "—"))
         self._status_model_lbl.setText(f"Model: {self._settings.get('model', '—')}")
         if online:
-            self._log("INFO", "OLLAMA", f"Connected to Ollama  ({len(models)} models installed)")
-            self._panel_b.update_state("MODEL READY")
-            # If online but we didn't launch it ourselves, still reflect STOP state
-            # so the user can stop it via the button if desired.
-            # (panel_a.update_ollama already handles this logic)
+            if models:
+                self._log("INFO", "OLLAMA",
+                          f"Connected to Ollama  ({len(models)} model(s): {', '.join(models[:3])}"
+                          f"{'…' if len(models) > 3 else ''})")
+            else:
+                self._log("WARNING", "OLLAMA",
+                          "Ollama is running but NO models are installed. "
+                          "Run: ollama pull qwen2.5vl:7b")
+            self._panel_b.update_state("MODEL READY" if models else "WARNING")
         else:
             # Only log the warning when we're not in the middle of a managed startup
             serve_starting = (
@@ -571,10 +598,48 @@ class CommandCentreWindow(QMainWindow):
         if not self._ollama_online:
             QMessageBox.warning(
                 self, "Ollama Offline",
-                "Ollama is not reachable.\n\nStart it with:  ollama serve\n"
-                "Then press ↺ Refresh in Settings.",
+                "Ollama is not reachable.\n\n"
+                "Press the ⏻ START button in the System Overview panel,\n"
+                "or start it manually:\n\n"
+                "    ollama serve",
             )
             return
+
+        # Check that at least one model is installed
+        configured_model = self._settings.get("model", "")
+        if not self._installed_models:
+            QMessageBox.critical(
+                self, "No Models Installed",
+                "Ollama is running but no models are installed.\n\n"
+                "Install a model by running one of these in a terminal:\n\n"
+                "    ollama pull qwen2.5vl:7b          ← recommended (vision + text)\n"
+                "    ollama pull qwen2.5-coder:3b      ← lightweight text only\n"
+                "    ollama pull qwen3-vl:8b-instruct  ← configured model (needs ~6 GB)\n\n"
+                "Then come back and try Analyze again.",
+            )
+            return
+
+        # Warn if the specifically-configured model isn't installed
+        model_installed = any(
+            configured_model in m or m in configured_model
+            for m in self._installed_models
+        )
+        if configured_model and not model_installed:
+            answer = QMessageBox.question(
+                self, "Configured Model Not Found",
+                f"The configured model  '{configured_model}'  is not installed in Ollama.\n\n"
+                f"Installed models: {', '.join(self._installed_models)}\n\n"
+                f"Continue with  '{self._installed_models[0]}'  instead?\n\n"
+                f"(Or cancel and open Settings to change the model.)",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            # Temporarily use the first installed model
+            self._settings["model"] = self._installed_models[0]
+            self._log("WARNING", "OLLAMA",
+                      f"Model '{configured_model}' not found — "
+                      f"using '{self._installed_models[0]}' instead")
 
         # Check for interrupted operations
         interrupted = RecoveryService(db).find_interrupted()

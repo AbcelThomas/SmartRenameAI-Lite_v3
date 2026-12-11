@@ -1,0 +1,103 @@
+SmartRenameAI Lite V3 -- Command Centre Edition
+Generated: 2026-12-11 16:37
+==============================================================
+
+|-- .kiro/
+|   L-- specs/
+|       L-- command-centre-polish-telemetry/
+|           |-- .config.kiro
+|           |-- bugfix.md (5KB)
+|           |-- design.md (28KB)
+|           L-- tasks.md (19KB)
+|-- app/
+|   |-- __init__.py
+|   L-- desktop_main.py
+|-- database/
+|   |-- migrations/
+|   |   L-- 001_initial.sql (2KB)
+|   |-- __init__.py
+|   |-- consistency.py (3KB)
+|   |-- db_manager.py (20KB)
+|   L-- models.py
+|-- docs/
+|   |-- history/
+|   |   |-- BALANCED_STYLE_UPDATE_README.md (1KB)
+|   |   L-- README_DATABASE_PATCH.md (2KB)
+|   L-- hud-preview.png (170KB)
+|-- engines/
+|   |-- __init__.py
+|   |-- image_engine.py (1KB)
+|   |-- ollama_client.py (3KB)
+|   L-- text_engine.py (4KB)
+|-- file_manager/
+|   |-- __init__.py
+|   |-- hasher.py
+|   |-- inventory.py (4KB)
+|   L-- scanner.py (3KB)
+|-- gui/
+|   |-- command_centre/
+|   |   |-- __init__.py
+|   |   |-- app.py
+|   |   |-- log_panel.py (9KB)
+|   |   |-- main_window.py (43KB)
+|   |   |-- panel_a.py (14KB)
+|   |   |-- panel_b.py (7KB)
+|   |   |-- panel_c.py (10KB)
+|   |   |-- settings_dialog.py (8KB)
+|   |   |-- theme.py (10KB)
+|   |   |-- widgets.py (21KB)
+|   |   |-- workers.py (13KB)
+|   |   L-- workspace.py (13KB)
+|   L-- __init__.py
+|-- intelligence/
+|   |-- __init__.py
+|   |-- analyzer.py
+|   |-- filename_generator.py
+|   |-- model_registry.py (4KB)
+|   |-- naming.py (4KB)
+|   L-- validator.py (4KB)
+|-- operations/
+|   |-- __init__.py
+|   |-- approval_manager.py (2KB)
+|   |-- executor.py (7KB)
+|   |-- planner.py (4KB)
+|   L-- recovery.py (4KB)
+|-- test_docs/
+|   |-- document1.txt
+|   L-- script1.py
+|-- tests/
+|   |-- test_approval_manager.py (3KB)
+|   |-- test_db_manager.py (4KB)
+|   |-- test_executor.py (7KB)
+|   |-- test_file_manager.py (5KB)
+|   |-- test_model_registry.py (4KB)
+|   |-- test_operation_planner.py (4KB)
+|   |-- test_pipeline.py (6KB)
+|   |-- test_recovery.py (5KB)
+|   L-- test_validator.py (2KB)
+|-- .gitignore
+|-- config.py (3KB)
+|-- gen_structure.py (2KB)
+|-- main.py (12KB)
+|-- pipeline.py (9KB)
+|-- project_structure.txt (3KB)
+|-- README.md (10KB)
+|-- requirements.txt
+|-- smoke_test.py (3KB)
+L-- test_ollama_toggle.py (4KB)
+
+==============================================================
+ENTRY POINTS
+  Desktop GUI :  python -m app.desktop_main
+  CLI         :  python main.py [folder] [--apply] [--model <tag>]
+
+TESTS
+  python -m pytest tests/ -v        (84 unit tests)
+  python smoke_test.py              (GUI integration)
+  python test_ollama_toggle.py      (Ollama startup scenarios)
+
+KEY DEPENDENCIES
+  Runtime : PyQt6, Pillow, pypdf, python-docx, python-pptx, pytesseract (optional)
+  AI      : Ollama local  --  ollama pull qwen2.5vl:7b
+  DB      : SQLite (stdlib)  --  ~/.smartrenameai/smartrename.db
+  Models  : OLLAMA_MODELS env var (e.g. E:\OllamaModels)
